@@ -1,0 +1,135 @@
+<UserControl x:Class="CodeCompare.App.Views.FolderCompareView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="RowStyle" TargetType="ListViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="0,1"/>
+            <Setter Property="MinHeight" Value="22"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status}" Value="Different">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Status.Different}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="CommentsOnly">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Status.CommentsOnly}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="LeftOnly">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Status.LeftOnly}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="RightOnly">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Status.RightOnly}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="TypeMismatch">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Status.TypeMismatch}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="Error">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Status.Error}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="Equivalent">
+                    <Setter Property="Background" Value="{DynamicResource Brush.Status.Equivalent}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="NameCell">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="{Binding Indent}"/>
+                <TextBlock Text="{Binding ExpanderGlyph}" Width="16" TextAlignment="Center" Cursor="Hand"
+                           VerticalAlignment="Center" MouseLeftButtonDown="Expander_MouseDown"/>
+                <TextBlock Text="{Binding IconGlyph}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding DifferentFiles, StringFormat=' ({0})'}" Opacity="0.6" VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsDirectory}" Value="True"/>
+                                        <Condition Binding="{Binding IsExpanded}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Filters -->
+        <WrapPanel Grid.Row="0" VerticalAlignment="Center">
+            <ToggleButton x:Name="FilterDifferent" Content="Distintos" IsChecked="True" Style="{StaticResource ToolbarToggle}" Click="Filter_Changed"/>
+            <ToggleButton x:Name="FilterComments" Content="Solo comentarios" IsChecked="True" Style="{StaticResource ToolbarToggle}" Click="Filter_Changed"
+                          ToolTip="Archivos cuyo código es igual y solo cambian los comentarios"/>
+            <ToggleButton x:Name="FilterLeft" Content="Solo izquierda" IsChecked="True" Style="{StaticResource ToolbarToggle}" Click="Filter_Changed"/>
+            <ToggleButton x:Name="FilterRight" Content="Solo derecha" IsChecked="True" Style="{StaticResource ToolbarToggle}" Click="Filter_Changed"/>
+            <ToggleButton x:Name="FilterEquivalent" Content="Equivalentes" Style="{StaticResource ToolbarToggle}" Click="Filter_Changed"
+                          ToolTip="Distintos solo en espacios, saltos de línea o mayúsculas, según las opciones"/>
+            <ToggleButton x:Name="FilterSame" Content="Idénticos" Style="{StaticResource ToolbarToggle}" Click="Filter_Changed"/>
+            <Separator Margin="4,2" Width="1" Background="Gray"/>
+            <TextBox x:Name="SearchBox" Width="190" Margin="2" VerticalContentAlignment="Center" ToolTip="Filtrar por nombre" TextChanged="SearchBox_TextChanged"/>
+            <Button Content="Expandir todo" Style="{StaticResource ToolbarButton}" Click="ExpandAll_Click"/>
+            <Button Content="Contraer todo" Style="{StaticResource ToolbarButton}" Click="CollapseAll_Click"/>
+            <Button Content="⟳ Volver a comparar" Style="{StaticResource ToolbarButton}" Click="Refresh_Click"/>
+        </WrapPanel>
+
+        <!-- Progress -->
+        <Border x:Name="ProgressPanel" Grid.Row="1" Padding="4,6" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="ProgressText" Margin="0,0,0,4"/>
+                    <ProgressBar x:Name="ProgressBar" Height="8" IsIndeterminate="True"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="Cancelar" Margin="12,0,0,0" Padding="12,3" VerticalAlignment="Center" Click="Cancel_Click"/>
+            </Grid>
+        </Border>
+
+        <!-- Tree -->
+        <ListView x:Name="List" Grid.Row="2" ItemContainerStyle="{StaticResource RowStyle}"
+                  VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling"
+                  ScrollViewer.IsDeferredScrollingEnabled="False" SelectionMode="Extended"
+                  MouseDoubleClick="List_MouseDoubleClick" PreviewKeyDown="List_PreviewKeyDown">
+            <ListView.View>
+                <GridView AllowsColumnReorder="False">
+                    <GridViewColumn Header="Nombre" Width="430" CellTemplate="{StaticResource NameCell}"/>
+                    <GridViewColumn Header="Estado" Width="170" DisplayMemberBinding="{Binding StatusText}"/>
+                    <GridViewColumn Header="Tamaño izq." Width="90" DisplayMemberBinding="{Binding LeftSizeText}"/>
+                    <GridViewColumn Header="Modificado izq." Width="150" DisplayMemberBinding="{Binding LeftModifiedText}"/>
+                    <GridViewColumn Header="Tamaño der." Width="90" DisplayMemberBinding="{Binding RightSizeText}"/>
+                    <GridViewColumn Header="Modificado der." Width="150" DisplayMemberBinding="{Binding RightModifiedText}"/>
+                </GridView>
+            </ListView.View>
+            <ListView.ContextMenu>
+                <ContextMenu Opened="ContextMenu_Opened">
+                    <MenuItem x:Name="MenuOpen" Header="Comparar archivos" InputGestureText="Enter" Click="MenuOpen_Click"/>
+                    <Separator/>
+                    <MenuItem x:Name="MenuCopyRight" Header="Copiar a la derecha ▶" Click="MenuCopyRight_Click"/>
+                    <MenuItem x:Name="MenuCopyLeft" Header="◀ Copiar a la izquierda" Click="MenuCopyLeft_Click"/>
+                    <Separator/>
+                    <MenuItem Header="Mostrar izquierda en el Explorador" Click="MenuShowLeft_Click"/>
+                    <MenuItem Header="Mostrar derecha en el Explorador" Click="MenuShowRight_Click"/>
+                    <MenuItem Header="Copiar ruta relativa" Click="MenuCopyPath_Click"/>
+                    <Separator/>
+                    <MenuItem Header="Expandir esta carpeta" Click="MenuExpand_Click"/>
+                    <MenuItem Header="Contraer esta carpeta" Click="MenuCollapse_Click"/>
+                </ContextMenu>
+            </ListView.ContextMenu>
+        </ListView>
+
+        <TextBlock x:Name="SummaryText" Grid.Row="3" Margin="2,4,2,0" TextTrimming="CharacterEllipsis"/>
+    </Grid>
+</UserControl>

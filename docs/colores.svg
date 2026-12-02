@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="190" viewBox="0 0 760 190" font-family="Consolas, monospace" font-size="13">
+  <rect width="760" height="190" fill="#1e1e1e" rx="6"/>
+  <text x="14" y="22" fill="#9d9d9d">izquierda</text><text x="394" y="22" fill="#9d9d9d">derecha</text>
+  <line x1="380" y1="8" x2="380" y2="182" stroke="#444"/>
+  <rect x="8" y="32" width="364" height="22" fill="#4b1d1d"/><text x="14" y="48" fill="#d4d4d4">var total = a + b;</text>
+  <rect x="388" y="32" width="364" height="22" fill="#1d3d22"/><text x="394" y="48" fill="#d4d4d4">var total = a + b + c;</text>
+  <rect x="8" y="58" width="364" height="22" fill="#3b1f4a"/><text x="14" y="74" fill="#6a9955">// calcula el total</text>
+  <rect x="388" y="58" width="364" height="22" fill="#124146"/><text x="394" y="74" fill="#6a9955">// suma los tres importes</text>
+  <rect x="8" y="84" width="364" height="22" fill="#4a3c14"/><text x="14" y="100" fill="#d4d4d4">retries = 3;</text>
+  <rect x="388" y="84" width="364" height="22" fill="#4a3c14"/><text x="394" y="100" fill="#d4d4d4">retries = 5;</text>
+  <rect x="8" y="110" width="364" height="22" fill="#163152"/><text x="14" y="126" fill="#d4d4d4">run(); <tspan fill="#6a9955">// antes</tspan></text>
+  <rect x="388" y="110" width="364" height="22" fill="#163152"/><text x="394" y="126" fill="#d4d4d4">run(); <tspan fill="#6a9955">// ahora</tspan></text>
+  <g font-family="Segoe UI, sans-serif" font-size="12" fill="#cfcfcf">
+    <rect x="14" y="152" width="12" height="12" fill="#9b2d2d"/><rect x="28" y="152" width="12" height="12" fill="#2e7d38"/><rect x="42" y="152" width="12" height="12" fill="#9a7a1c"/><text x="60" y="162">código: eliminado / agregado / modificado</text>
+    <rect x="320" y="152" width="12" height="12" fill="#7a3f9a"/><rect x="334" y="152" width="12" height="12" fill="#1f8692"/><rect x="348" y="152" width="12" height="12" fill="#2d62a8"/><text x="366" y="162">comentarios: eliminado / agregado / modificado</text>
+  </g>
+</svg>

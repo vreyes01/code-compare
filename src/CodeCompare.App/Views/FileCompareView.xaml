@@ -1,0 +1,93 @@
+<UserControl x:Class="CodeCompare.App.Views.FileCompareView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="clr-namespace:CodeCompare.App.Controls"
+             PreviewKeyDown="View_PreviewKeyDown">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Toolbar -->
+        <WrapPanel Grid.Row="0" Margin="0,0,0,2" VerticalAlignment="Center">
+            <ComboBox x:Name="ScopeBox" Width="190" Margin="2" SelectedIndex="0" SelectionChanged="OptionChanged"
+                      ToolTip="Qué se compara: todo, solo el código (ignora comentarios) o solo los comentarios">
+                <ComboBoxItem Content="Código y comentarios"/>
+                <ComboBoxItem Content="Solo código (ignorar comentarios)"/>
+                <ComboBoxItem Content="Solo comentarios"/>
+            </ComboBox>
+            <ComboBox x:Name="WhitespaceBox" Width="170" Margin="2" SelectedIndex="0" SelectionChanged="OptionChanged"
+                      ToolTip="Tratamiento de los espacios en blanco">
+                <ComboBoxItem Content="Espacios significativos"/>
+                <ComboBoxItem Content="Ignorar extremos de línea"/>
+                <ComboBoxItem Content="Ignorar cantidad de espacios"/>
+                <ComboBoxItem Content="Ignorar todos los espacios"/>
+            </ComboBox>
+            <ToggleButton x:Name="CaseToggle" Content="Aa" Style="{StaticResource ToolbarToggle}" ToolTip="Ignorar mayúsculas y minúsculas" Click="OptionChanged"/>
+            <ToggleButton x:Name="BlankToggle" Content="¶ Ignorar vacías" Style="{StaticResource ToolbarToggle}" ToolTip="Ignorar líneas en blanco" Click="OptionChanged"/>
+            <ToggleButton x:Name="InlineToggle" Content="Intra-línea" IsChecked="True" Style="{StaticResource ToolbarToggle}" ToolTip="Resaltar las palabras que cambian dentro de cada línea" Click="OptionChanged"/>
+            <ComboBox x:Name="LanguageBox" Width="160" Margin="2" SelectionChanged="OptionChanged" ToolTip="Lenguaje usado para reconocer comentarios"/>
+
+            <Separator Margin="4,2" Width="1" Background="Gray"/>
+
+            <Button Content="▲" Style="{StaticResource ToolbarButton}" ToolTip="Diferencia anterior (Mayús+F8 / Alt+↑)" Click="Prev_Click"/>
+            <Button Content="▼" Style="{StaticResource ToolbarButton}" ToolTip="Diferencia siguiente (F8 / Alt+↓)" Click="Next_Click"/>
+            <TextBlock x:Name="BlockCounter" VerticalAlignment="Center" Margin="4,0,8,0" MinWidth="64"/>
+            <Button Content="Copiar ▶" Style="{StaticResource ToolbarButton}" ToolTip="Copiar el bloque actual de la izquierda a la derecha" Click="CopyRight_Click"/>
+            <Button Content="◀ Copiar" Style="{StaticResource ToolbarButton}" ToolTip="Copiar el bloque actual de la derecha a la izquierda" Click="CopyLeft_Click"/>
+            <Button x:Name="UndoButton" Content="↶" Style="{StaticResource ToolbarButton}" ToolTip="Deshacer (Ctrl+Z)" Click="Undo_Click" IsEnabled="False"/>
+            <Button x:Name="SaveLeftButton" Content="💾 Izq." Style="{StaticResource ToolbarButton}" ToolTip="Guardar el archivo izquierdo" Click="SaveLeft_Click" IsEnabled="False"/>
+            <Button x:Name="SaveRightButton" Content="💾 Der." Style="{StaticResource ToolbarButton}" ToolTip="Guardar el archivo derecho" Click="SaveRight_Click" IsEnabled="False"/>
+            <Button Content="⟳" Style="{StaticResource ToolbarButton}" ToolTip="Recargar desde disco (F5)" Click="Reload_Click"/>
+
+            <Separator Margin="4,2" Width="1" Background="Gray"/>
+
+            <TextBox x:Name="FindBox" Width="150" Margin="2" VerticalContentAlignment="Center" ToolTip="Buscar texto (Ctrl+F, Enter = siguiente, F3 / Mayús+F3)" KeyDown="FindBox_KeyDown"/>
+            <Button Content="🔍" Style="{StaticResource ToolbarButton}" ToolTip="Buscar siguiente" Click="Find_Click"/>
+            <Button Content="Exportar parche…" Style="{StaticResource ToolbarButton}" ToolTip="Guardar las diferencias como diff unificado (.patch)" Click="ExportPatch_Click"/>
+        </WrapPanel>
+
+        <!-- File headers -->
+        <Grid Grid.Row="1" Margin="0,0,16,2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="LeftHeader" Margin="6,0" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+            <TextBlock x:Name="RightHeader" Grid.Column="1" Margin="6,0" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+        </Grid>
+
+        <!-- Diff area -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer x:Name="Scroller" CanContentScroll="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <ctl:DiffView x:Name="Diff"/>
+            </ScrollViewer>
+            <ctl:OverviewMap x:Name="Map" Grid.Column="1" Margin="2,0,0,0"/>
+
+            <ProgressBar x:Name="Busy" VerticalAlignment="Top" Height="3" IsIndeterminate="True" Visibility="Collapsed"/>
+
+            <Border x:Name="MessagePanel" Visibility="Collapsed" Background="{DynamicResource Brush.Editor.Background}" Opacity="0.97">
+                <TextBlock x:Name="MessageText" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="700"
+                           FontSize="15" TextAlignment="Center" Foreground="{DynamicResource Brush.Editor.Foreground}"/>
+            </Border>
+        </Grid>
+
+        <!-- Status -->
+        <Grid Grid.Row="3" Margin="0,3,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatsText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="InfoText" Grid.Column="1" VerticalAlignment="Center" Opacity="0.75" Margin="12,0,0,0"/>
+        </Grid>
+    </Grid>
+</UserControl>

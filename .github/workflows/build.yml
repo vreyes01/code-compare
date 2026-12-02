@@ -1,0 +1,59 @@
+name: build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore CodeCompare.sln
+
+      - name: Build
+        run: dotnet build CodeCompare.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test tests/CodeCompare.Tests -c Release --no-build
+
+      - name: Publish (portable, self-contained, single file)
+        run: >
+          dotnet publish src/CodeCompare.App -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -o publish/portable
+
+      - name: Publish (small, requires the .NET 10 Desktop Runtime)
+        run: >
+          dotnet publish src/CodeCompare.App -c Release -r win-x64 --self-contained false
+          -o publish/framework-dependent
+
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive -Path publish/portable/CodeCompare.exe -DestinationPath CodeCompare-win-x64-portable.zip
+          Compress-Archive -Path publish/framework-dependent/* -DestinationPath CodeCompare-win-x64-framework-dependent.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodeCompare-win-x64
+          path: |
+            CodeCompare-win-x64-portable.zip
+            CodeCompare-win-x64-framework-dependent.zip
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            CodeCompare-win-x64-portable.zip
+            CodeCompare-win-x64-framework-dependent.zip
