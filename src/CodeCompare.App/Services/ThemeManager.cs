@@ -35,27 +35,28 @@ public sealed class DiffPalette
 
     public static DiffPalette Dark { get; } = new()
     {
-        EditorBackground = Color.FromRgb(0x1E, 0x1E, 0x1E),
-        EditorForeground = Color.FromRgb(0xD4, 0xD4, 0xD4),
-        GutterBackground = Color.FromRgb(0x25, 0x25, 0x26),
-        GutterForeground = Color.FromRgb(0x85, 0x85, 0x85),
-        Filler = Color.FromRgb(0x2A, 0x2A, 0x2C),
-        SelectionRows = Color.FromArgb(0x55, 0x26, 0x4F, 0x78),
-        BlockBorder = Color.FromRgb(0xFF, 0xCC, 0x00),
-        CommentText = Color.FromRgb(0x6A, 0x99, 0x55),
-        StringText = Color.FromRgb(0xCE, 0x91, 0x78),
-        CodeRemoved = Color.FromRgb(0x4B, 0x1D, 0x1D),
-        CodeAdded = Color.FromRgb(0x1D, 0x3D, 0x22),
-        CodeModified = Color.FromRgb(0x4A, 0x3C, 0x14),
-        CodeRemovedStrong = Color.FromRgb(0x9B, 0x2D, 0x2D),
-        CodeAddedStrong = Color.FromRgb(0x2E, 0x7D, 0x38),
-        CodeModifiedStrong = Color.FromRgb(0x9A, 0x7A, 0x1C),
-        CommentRemoved = Color.FromRgb(0x3B, 0x1F, 0x4A),
-        CommentAdded = Color.FromRgb(0x12, 0x41, 0x46),
-        CommentModified = Color.FromRgb(0x16, 0x31, 0x52),
-        CommentRemovedStrong = Color.FromRgb(0x7A, 0x3F, 0x9A),
-        CommentAddedStrong = Color.FromRgb(0x1F, 0x86, 0x92),
-        CommentModifiedStrong = Color.FromRgb(0x2D, 0x62, 0xA8),
+        // Neutral blue-gray base with muted, low-saturation tints: easy on the eyes for long sessions.
+        EditorBackground = Color.FromRgb(0x1B, 0x1E, 0x24),
+        EditorForeground = Color.FromRgb(0xC9, 0xD1, 0xD9),
+        GutterBackground = Color.FromRgb(0x21, 0x25, 0x2C),
+        GutterForeground = Color.FromRgb(0x7D, 0x85, 0x90),
+        Filler = Color.FromRgb(0x23, 0x27, 0x2E),
+        SelectionRows = Color.FromArgb(0x50, 0x58, 0x9C, 0xE6),
+        BlockBorder = Color.FromRgb(0x7A, 0xA2, 0xF7),
+        CommentText = Color.FromRgb(0x7F, 0xAE, 0x8B),
+        StringText = Color.FromRgb(0xD9, 0xA3, 0x7E),
+        CodeRemoved = Color.FromRgb(0x36, 0x24, 0x29),
+        CodeAdded = Color.FromRgb(0x22, 0x35, 0x2B),
+        CodeModified = Color.FromRgb(0x38, 0x33, 0x24),
+        CodeRemovedStrong = Color.FromRgb(0x84, 0x3F, 0x4A),
+        CodeAddedStrong = Color.FromRgb(0x2F, 0x72, 0x4C),
+        CodeModifiedStrong = Color.FromRgb(0x85, 0x72, 0x2E),
+        CommentRemoved = Color.FromRgb(0x30, 0x27, 0x3A),
+        CommentAdded = Color.FromRgb(0x1F, 0x35, 0x3A),
+        CommentModified = Color.FromRgb(0x23, 0x30, 0x45),
+        CommentRemovedStrong = Color.FromRgb(0x6B, 0x4F, 0x86),
+        CommentAddedStrong = Color.FromRgb(0x2A, 0x78, 0x82),
+        CommentModifiedStrong = Color.FromRgb(0x3D, 0x62, 0x9E),
     };
 
     public static DiffPalette Light { get; } = new()
@@ -142,13 +143,15 @@ public static class ThemeManager
     /// <summary>Exposes the status colors as resources so XAML styles can use them with DynamicResource.</summary>
     private static void PublishBrushes(ResourceDictionary res, DiffPalette p)
     {
-        res["Brush.Status.Different"] = DiffPalette.B(p.CodeModified);
-        res["Brush.Status.CommentsOnly"] = DiffPalette.B(p.CommentModified);
-        res["Brush.Status.LeftOnly"] = DiffPalette.B(p.CodeRemoved);
-        res["Brush.Status.RightOnly"] = DiffPalette.B(p.CodeAdded);
+        byte a = (byte)(IsDark ? 0x2E : 0x55);
+        Color Tint(Color c) => Color.FromArgb(a, c.R, c.G, c.B);
+        res["Brush.Status.Different"] = DiffPalette.B(Tint(p.CodeModifiedStrong));
+        res["Brush.Status.CommentsOnly"] = DiffPalette.B(Tint(p.CommentModifiedStrong));
+        res["Brush.Status.LeftOnly"] = DiffPalette.B(Tint(p.CodeRemovedStrong));
+        res["Brush.Status.RightOnly"] = DiffPalette.B(Tint(p.CodeAddedStrong));
         res["Brush.Status.Equivalent"] = DiffPalette.B(Color.FromArgb(0x30, p.GutterForeground.R, p.GutterForeground.G, p.GutterForeground.B));
-        res["Brush.Status.TypeMismatch"] = DiffPalette.B(p.CommentRemoved);
-        res["Brush.Status.Error"] = DiffPalette.B(p.CodeRemovedStrong);
+        res["Brush.Status.TypeMismatch"] = DiffPalette.B(Tint(p.CommentRemovedStrong));
+        res["Brush.Status.Error"] = DiffPalette.B(Tint(p.CodeRemovedStrong));
         res["Brush.Editor.Background"] = DiffPalette.B(p.EditorBackground);
         res["Brush.Editor.Foreground"] = DiffPalette.B(p.EditorForeground);
         res["Brush.Gutter.Foreground"] = DiffPalette.B(p.GutterForeground);
