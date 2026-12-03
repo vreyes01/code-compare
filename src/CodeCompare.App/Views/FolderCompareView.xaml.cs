@@ -147,6 +147,7 @@ public partial class FolderCompareView : UserControl, ICompareTab
             text += $" · {sum.Count(CompareStatus.Error) + sum.Count(CompareStatus.TypeMismatch):N0} con error / tipo distinto";
         if (s.Errors > 0) text += $" · {s.Errors:N0} carpetas inaccesibles";
         text += $"  ({seconds:0.0}s)";
+        if (s.Warnings.Count > 0) text = "⚠ " + string.Join(" | ", s.Warnings) + "   —   " + text;
 
         SummaryText.Text = text;
         StatusChanged?.Invoke($"{Title}: {text}");

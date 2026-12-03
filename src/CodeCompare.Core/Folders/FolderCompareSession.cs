@@ -81,6 +81,9 @@ public sealed class FolderCompareSession
     public CompareSummary Summary { get; private set; } = new();
     public string? FailureMessage { get; private set; }
 
+    /// <summary>Non fatal problems found while scanning (empty or unreadable root folders, ...).</summary>
+    public List<string> Warnings { get; } = new();
+
     public long EntriesScanned => Interlocked.Read(ref _entriesScanned);
     public long DirectoriesScanned => Interlocked.Read(ref _directoriesScanned);
     public long FilesToCompare => Interlocked.Read(ref _filesToCompare);
@@ -136,6 +139,9 @@ public sealed class FolderCompareSession
         Root.ExistsLeft = true;
         Root.ExistsRight = true;
 
+        CheckRoot(LeftRoot, "izquierda");
+        CheckRoot(RightRoot, "derecha");
+
         var channel = Channel.CreateUnbounded<WorkItem>(new UnboundedChannelOptions { SingleReader = false, SingleWriter = false });
         int pending = 0;
 
@@ -178,6 +184,23 @@ public sealed class FolderCompareSession
         }
 
         await Task.WhenAll(tasks).ConfigureAwait(false);
+    }
+
+    private void CheckRoot(string path, string side)
+    {
+        try
+        {
+            using var e = Directory.EnumerateFileSystemEntries(path).GetEnumerator();
+            if (!e.MoveNext()) Warnings.Add($"La carpeta {side} está vacía: {path}");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Warnings.Add($"Sin permiso para leer la carpeta {side}: {path}");
+        }
+        catch (IOException ex)
+        {
+            Warnings.Add($"No se pudo leer la carpeta {side}: {ex.Message}");
+        }
     }
 
     private void ProcessDirectory(WorkItem w, Action<WorkItem> enqueue, CancellationToken ct)
